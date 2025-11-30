@@ -1,0 +1,201 @@
+{
+  "AI": {
+    "description": "Artificial Intelligence, Machine Learning, and Agentic Workflow news",
+    "keywords": [
+      "ai",
+      "gpt",
+      "llm",
+      "intelligence",
+      "model",
+      "neural",
+      "machine learning",
+      "stable diffusion",
+      "agents",
+      "agentic",
+      "openai",
+      "deep learning",
+      "vector",
+      "embedding",
+      "knowledge graph"
+    ]
+  },
+  "Finance": {
+    "description": "Financial, Economic, and Investing news",
+    "keywords": [
+      "stock",
+      "market",
+      "economy",
+      "money",
+      "fed",
+      "inflation",
+      "crypto",
+      "bitcoin",
+      "ethereum",
+      "btc",
+      "investment",
+      "portfolio",
+      "interest rates",
+      "wealth"
+    ]
+  },
+  "Politics": {
+    "description": "Political and Government news",
+    "keywords": [
+      "election",
+      "vote",
+      "senate",
+      "law",
+      "congress",
+      "president",
+      "policy",
+      "government",
+      "state department"
+    ]
+  },
+  "Science": {
+    "description": "Scientific discoveries, biology, medicine, and research updates",
+    "keywords": [
+      "space",
+      "nasa",
+      "biology",
+      "physics",
+      "climate",
+      "energy",
+      "health",
+      "study",
+      "research",
+      "neuroscience",
+      "genomics",
+      "variant",
+      "biomedical"
+    ]
+  },
+  "Tech": {
+    "description": "General Technology and Software news",
+    "keywords": [
+      "apple",
+      "google",
+      "microsoft",
+      "code",
+      "software",
+      "app",
+      "iphone",
+      "android",
+      "linux",
+      "developer",
+      "saas",
+      "cloud",
+      "aws",
+      "azure",
+      "api",
+      "startup",
+      "productivity"
+    ]
+  },
+  "Entrepreneurship": {
+    "description": "Startups, solopreneurship, consulting, and business strategy",
+    "keywords": [
+      "startup",
+      "founder",
+      "entrepreneur",
+      "business",
+      "consulting",
+      "freelance",
+      "angel investing",
+      "investor",
+      "pitch",
+      "innovation",
+      "saas",
+      "funding",
+      "venture",
+      "product strategy",
+      "recurxive"
+    ]
+  },
+  "HealthFitness": {
+    "description": "Health, Fitness, Physical Therapy, and Longevity topics",
+    "keywords": [
+      "fitness",
+      "exercise",
+      "workout",
+      "health",
+      "longevity",
+      "nutrition",
+      "fasting",
+      "cardio",
+      "strength",
+      "mobility",
+      "physical therapy",
+      "back pain",
+      "recovery",
+      "injury"
+    ]
+  },
+  "TravelOutdoors": {
+    "description": "Travel, outdoors, bikepacking, camping, and trip planning",
+    "keywords": [
+      "travel",
+      "vacation",
+      "camping",
+      "bikepacking",
+      "trails",
+      "hiking",
+      "rv",
+      "overlanding",
+      "trip",
+      "destination",
+      "itinerary",
+      "cycling"
+    ]
+  },
+  "DIY_Repairs": {
+    "description": "DIY, home improvement, auto repairs, and tools",
+    "keywords": [
+      "diy",
+      "repair",
+      "maintenance",
+      "fix",
+      "tools",
+      "workshop",
+      "welding",
+      "truck",
+      "rv",
+      "home improvement",
+      "construction",
+      "electrical",
+      "plumbing"
+    ]
+  },
+  "GenerativeArt": {
+    "description": "AI art, diffusion models, family tree artwork, and creative tools",
+    "keywords": [
+      "art",
+      "diffusion",
+      "stable diffusion",
+      "sdxl",
+      "controlnet",
+      "lora",
+      "p5.js",
+      "generative",
+      "canvas",
+      "diagrams",
+      "family tree",
+      "illustration",
+      "creative"
+    ]
+  },
+  "PersonalDevelopment": {
+    "description": "Mindfulness, meditation, personal growth, philosophy",
+    "keywords": [
+      "mindfulness",
+      "meditation",
+      "buddhism",
+      "growth",
+      "self improvement",
+      "focus",
+      "habits",
+      "philosophy",
+      "productivity"
+    ]
+  }
+}
