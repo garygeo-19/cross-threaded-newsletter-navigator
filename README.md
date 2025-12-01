@@ -1,4 +1,6 @@
-# The Newsletter Navigator
+![Cross-Threaded Logo](Cross-Threaded%20Logo.png)
+
+# Cross-Threaded Newsletter Navigator
 
 A sophisticated AI-powered tool that aggregates newsletters from your Gmail, extracts distinct stories using LLMs, clusters them semantically using vector embeddings, and visualizes the news landscape in an interactive dashboard.
 

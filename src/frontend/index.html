@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Newsletter Navigator</title>
+    <title>Cross-Threaded Newsletter Navigator</title>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         /* ... existing styles ... */
@@ -253,7 +253,7 @@
 </head>
 
 <body>
-    <h1>The Newsletter Navigator</h1>
+    <h1>Cross-Threaded Newsletter Navigator</h1>
     <div id="controls">
         <div style="margin-bottom: 10px;"><label for="timePeriod">Lookback:</label><select id="timePeriod">
                 <option value="12">12 Hours</option>
@@ -496,9 +496,12 @@
 
             leaves.append("foreignObject").attr("x", 0).attr("y", 0).attr("width", d => d.x1 - d.x0).attr("height", d => d.y1 - d.y0).append("xhtml:div").style("width", "100%").style("height", "100%").style("display", "flex").style("justify-content", "flex-start").style("align-items", "flex-start").style("text-align", "left").style("word-wrap", "break-word").style("overflow", "hidden").style("color", "#ffffff").style("text-shadow", "0px 0px 3px rgba(0,0,0,0.5)").style("padding", "8px") // Increased padding
                 .style("box-sizing", "border-box")
+                .style("line-height", "1.2")
                 .style("font-weight", d => {
-                    // Bold if in top 30% of story counts
-                    return d.value >= boldThreshold ? "bold" : "normal";
+                    const width = d.x1 - d.x0;
+                    const height = d.y1 - d.y0;
+                    // Bold if in top 30% of story counts AND box is large enough
+                    return (d.value >= boldThreshold && width > 80 && height > 50) ? "bold" : "normal";
                 })
                 .style("font-size", d => {
                     const width = d.x1 - d.x0;
@@ -507,13 +510,17 @@
                     const textLength = text.length || 1;
 
                     // Area-based heuristic: sqrt(Area / Length)
-                    // This estimates the side length of a square character that would fill the box
                     const area = width * height;
-                    const k = 1.3; // Tuning factor
+                    const k = 1.0; // Reduced from 1.3 for better fit
                     const estimatedSize = k * Math.sqrt(area / textLength);
 
-                    // Clamp between 11px and 30px
-                    return `${Math.max(Math.min(estimatedSize, 30), 11)}px`;
+                    // Smart clamp: max size shouldn't exceed 1/3 of min dimension
+                    const boxConstraint = Math.min(width, height) / 3;
+
+                    // Clamp between 11px and 30px (but also respect box constraint)
+                    const finalSize = Math.min(estimatedSize, boxConstraint, 30);
+
+                    return `${Math.max(finalSize, 11)}px`;
                 }).text(d => {
                     const width = d.x1 - d.x0;
                     const height = d.y1 - d.y0;
@@ -586,7 +593,12 @@
             "Finance": 45, // Gold/Orange
             "Politics": 0, // Red
             "Science": 270, // Purple
-            "Health": 300, // Magenta
+            "HealthFitness": 300, // Magenta
+            "Entrepreneurship": 30, // Orange/Brown
+            "TravelOutdoors": 120, // Green
+            "DIY_Repairs": 25, // Rust
+            "GenerativeArt": 280, // Violet
+            "PersonalDevelopment": 180, // Cyan
             "General": 200 // Gray-ish Blue
         }
 
@@ -614,8 +626,8 @@
             const maxL = 55;
             const lightness = maxL - (timeRatio * (maxL - minL));
 
-            // Saturation: Keep it relatively high for "pop"
-            const saturation = 70;
+            // Saturation: Keep it relatively high for "pop", but low for General
+            const saturation = tag === "General" ? 10 : 70;
 
             return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
         }
@@ -684,8 +696,8 @@
                 pill.className = 'legend-pill';
                 pill.innerText = tag;
 
-                // Use a representative color (e.g., middle lightness/saturation)
-                pill.style.backgroundColor = `hsl(${hue}, 70%, 40%)`;
+                // Use a gradient to represent the range of recency (Dark/New -> Light/Old)
+                pill.style.background = `linear-gradient(135deg, hsl(${hue}, 70%, 25%), hsl(${hue}, 70%, 55%))`;
 
                 // Interactive styling
                 pill.style.cursor = "pointer";
@@ -716,7 +728,7 @@
             generalPill.className = 'legend-pill';
             generalPill.innerText = "General";
 
-            generalPill.style.backgroundColor = `hsl(${TAG_HUES["General"]}, 70%, 40%)`;
+            generalPill.style.background = `linear-gradient(135deg, hsl(${TAG_HUES["General"]}, 10%, 25%), hsl(${TAG_HUES["General"]}, 10%, 55%))`;
 
             // Interactive styling for General
             generalPill.style.cursor = "pointer";
