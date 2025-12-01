@@ -12,6 +12,7 @@ A sophisticated AI-powered tool that aggregates newsletters from your Gmail, ext
     -   **Treemap**: View hierarchical topics with dynamic HSL coloring based on recency.
         ![Treemap View](assets/Treemap%20View.png)
     -   **Cluster Map**: 2D scatter plot of the news landscape with size and brightness encoding.
+        ![Cluster Map View](assets/Cluster%20Map.png)
 -   **LLM Titles & Tagging**: Automatically generates catchy titles and classifies clusters into taxonomy categories (Tech, AI, Politics, etc.).
 -   **Rate Limit Mitigation**: Built-in delays and retry logic to handle API quotas gracefully.
 -   **Granular Progress**: Real-time status updates during long-running pipeline tasks.
