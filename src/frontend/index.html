@@ -222,66 +222,86 @@
         tr:hover {
             background-color: #f5f5f5;
         }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        /* Legend Styles */
+        #legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-pill {
+            padding: 5px 12px;
+            border-radius: 15px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            cursor: default;
+        }
     </style>
 </head>
 
 <body>
-
     <h1>Newsletter Aggregator</h1>
-
     <div id="controls">
-        <div style="margin-bottom: 10px;">
-            <label for="timePeriod">Lookback:</label>
-            <select id="timePeriod">
+        <div style="margin-bottom: 10px;"><label for="timePeriod">Lookback:</label><select id="timePeriod">
                 <option value="12">12 Hours</option>
                 <option value="24" selected>24 Hours</option>
                 <option value="48">48 Hours</option>
-            </select>
-
-            <label for="maxMessages">Max Emails:</label>
-            <select id="maxMessages">
+            </select><label for="maxMessages">Max Emails:</label><select id="maxMessages">
                 <option value="5">5</option>
                 <option value="10">10</option>
                 <option value="20" selected>20</option>
                 <option value="30">30</option>
                 <option value="40">40</option>
                 <option value="50">50</option>
-            </select>
-
-            <button onclick="triggerRefresh()">Run Pipeline</button>
-            <button onclick="loadData()">Refresh View</button>
-            <button onclick="openSettings()">Settings</button>
-        </div>
+            </select><button onclick="triggerRefresh()">Run Pipeline</button><button onclick="loadData()">Refresh
+                View</button><button onclick="openSettings()">Settings</button></div>
         <div id="status-container"
             style="padding: 10px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;">
-            <strong>Status:</strong> <span id="pipeline-status">Idle</span>
-            <br>
-            <small id="pipeline-message">Ready</small>
+            <strong>Status:</strong><span id="pipeline-status">Idle</span><a href="#"
+                onclick="openTab(event, 'ProcessingLog'); return false;"
+                style="margin-left: 10px; font-size: 0.9em;">View Logs</a><br><small id="pipeline-message">Ready</small>
         </div>
     </div>
-
-    <div class="tab">
-        <button class="tablinks active" onclick="openTab(event, 'Treemap')">Treemap</button>
-        <button class="tablinks" onclick="openTab(event, 'ClusterMap')">Cluster Map</button>
-        <button class="tablinks" onclick="openTab(event, 'Cards')">Cards</button>
-        <button class="tablinks" onclick="openTab(event, 'EmailLog')">Email Log</button>
-    </div>
-
+    <div class="tab"><button class="tablinks active" onclick="openTab(event, 'Treemap')">Treemap</button><button
+            class="tablinks" onclick="openTab(event, 'ClusterMap')">Cluster Map</button><button class="tablinks"
+            onclick="openTab(event, 'Cards')">Cards</button><button class="tablinks"
+            onclick="openTab(event, 'EmailLog')">Email Log</button><button class="tablinks"
+            onclick="openTab(event, 'ProcessingLog')">Processing Log</button></div>
     <div id="Treemap" class="tabcontent" style="display: block;">
+        <div id="legend"></div>
         <div id="visualization"></div>
     </div>
-
     <div id="ClusterMap" class="tabcontent">
+        <div style="margin-bottom: 15px; padding: 10px; background: #eef; border-radius: 4px;"><strong>Cluster
+                Map:</strong>This scatter plot visualizes the semantic relationships between news clusters. <ul
+                style="margin: 5px 0; padding-left: 20px; font-size: 0.9em;">
+                <li><strong>Position:</strong>Clusters closer together are semantically similar.</li>
+                <li><strong>Size:</strong>Larger circles represent clusters with more stories.</li>
+                <li><strong>Color:</strong>Represents the primary tag (e.g., Tech, Finance).</li>
+                <li><strong>Brightness:</strong>Darker/more vibrant colors indicate more recent updates.</li>
+            </ul>
+        </div>
         <div id="cluster-map"
             style="width: 100%; height: 600px; border: 1px solid #ddd; border-radius: 8px; background: #fff;"></div>
     </div>
-
     <!-- Cards Tab (formerly part of Dashboard) -->
     <div id="Cards" class="tabcontent">
         <div id="cluster-container" class="container"
             style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px;"></div>
     </div>
-
     <!-- Email Log Tab -->
     <div id="EmailLog" class="tabcontent">
         <h3>Processed Emails</h3>
@@ -297,37 +317,54 @@
             <tbody></tbody>
         </table>
     </div>
-
+    <!-- Processing Log Tab -->
+    <div id="ProcessingLog" class="tabcontent">
+        <h3>Pipeline Processing Log</h3>
+        <div id="log-container"
+            style="background: #222; color: #0f0; padding: 15px; border-radius: 5px; height: 500px; overflow-y: auto; font-family: monospace; font-size: 0.9em;">
+            Waiting for logs... </div>
+    </div>
     <!-- Modal -->
     <div id="sourceModal" class="modal">
-        <div class="modal-content">
-            <span class="close" onclick="closeModal()">&times;</span>
+        <div class="modal-content"><span class="close" onclick="closeModal()">&times;
+            </span>
             <h2 id="modalTitle">Cluster Details</h2>
             <div id="modalBody"></div>
         </div>
     </div>
+    <script> // Load data from output.json
+        // Global data storage
+        let globalClusters = [];
+        let globalNewsletters = [];
+        let activeFilter = null; // Global filter state
 
-    <script>
-        // Load data from output.json
         // Load data from output.json
         async function loadData() {
             document.getElementById('pipeline-message').innerText = "Loading view...";
+
             try {
                 const response = await fetch('/output.json'); // Served by Flask
                 if (!response.ok) throw new Error("Failed to load output.json");
                 const data = await response.json();
 
                 // Handle new structure { clusters: [], newsletters: [] }
+                // Handle new structure { clusters: [], newsletters: [] }
                 const clusters = data.clusters || data; // Fallback if old format
                 const newsletters = data.newsletters || [];
+
+                globalClusters = clusters;
+                globalNewsletters = newsletters;
 
                 renderVisualization(clusters);
                 renderClusterMap(clusters);
                 renderCards(clusters);
                 renderEmailLog(newsletters, clusters);
+                renderLegend();
 
                 document.getElementById('pipeline-message').innerText = `Loaded ${clusters.length} clusters and ${newsletters.length} emails.`;
-            } catch (e) {
+            }
+
+            catch (e) {
                 console.error(e);
                 document.getElementById('pipeline-message').innerText = "Error loading data. Make sure output.json exists and server is running.";
             }
@@ -339,17 +376,29 @@
 
             try {
                 const response = await fetch('/api/refresh', {
+
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ hours: hours, max_results: maxResults })
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+
+                    ,
+                    body: JSON.stringify({
+                        hours: hours, max_results: maxResults
+                    })
                 });
                 const result = await response.json();
+
                 if (result.status === 'error') {
                     alert(result.message);
-                } else {
+                }
+
+                else {
                     pollStatus();
                 }
-            } catch (e) {
+            }
+
+            catch (e) {
                 console.error(e);
                 alert("Failed to trigger refresh.");
             }
@@ -365,11 +414,41 @@
 
                 if (data.status === 'running') {
                     setTimeout(pollStatus, 2000); // Poll every 2 seconds
-                } else if (data.status === 'idle' && data.message.startsWith("Completed")) {
+                    pollLogs(); // Also poll logs while running
+                }
+
+                else if (data.status === 'idle' && data.message.startsWith("Completed")) {
                     loadData(); // Auto-reload view on completion
                 }
-            } catch (e) {
+            }
+
+            catch (e) {
                 console.error(e);
+            }
+
+
+        }
+
+
+        async function pollLogs() {
+            try {
+                const response = await fetch('/api/logs');
+                const logs = await response.json();
+                const logContainer = document.getElementById('log-container');
+
+                if (logs.length > 0) {
+                    logContainer.innerHTML = logs.join('<br>');
+                    // Auto-scroll to bottom if near bottom
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                }
+
+                else {
+                    logContainer.innerHTML = "No logs available.";
+                }
+            }
+
+            catch (e) {
+                console.error("Error fetching logs:", e);
             }
         }
 
@@ -377,182 +456,301 @@
         pollStatus();
 
         function renderVisualization(data) {
+            // Apply filter
+            if (activeFilter) {
+                data = data.filter(c => c.tags.includes(activeFilter));
+            }
+
             const width = document.getElementById('visualization').clientWidth;
             const height = 1200;
 
             document.getElementById('visualization').innerHTML = '';
 
-            const root = d3.hierarchy({ children: data })
-                .sum(d => d.stories ? d.stories.length : 0)
-                .sort((a, b) => b.value - a.value);
+            const root = d3.hierarchy({
+                children: data
+            }).sum(d => d.stories ? d.stories.length : 0).sort((a, b) => b.value - a.value);
 
-            d3.treemap()
-                .size([width, height])
-                .padding(2)
-                (root);
+            d3.treemap().size([width, height]).padding(2)(root);
 
-            const svg = d3.select("#visualization")
-                .append("svg")
-                .attr("width", width)
-                .attr("height", height)
-                .style("font-family", "sans-serif");
+            const svg = d3.select("#visualization").append("svg").attr("width", width).attr("height", height).style("font-family", "sans-serif");
 
-            const leaves = svg.selectAll("g")
-                .data(root.leaves())
-                .enter()
-                .append("g")
-                .attr("transform", d => `translate(${d.x0},${d.y0})`)
-                .on("click", (event, d) => openModal(d.data));
+            const leaves = svg.selectAll("g").data(root.leaves()).enter().append("g").attr("transform", d => `translate(${d.x0},${d.y0})`).on("click", (event, d) => openModal(d.data));
 
-            leaves.append("rect")
-                .attr("width", d => d.x1 - d.x0)
-                .attr("height", d => d.y1 - d.y0)
-                .attr("fill", d => getColor(d.data.tags[0] || "General"))
-                .attr("opacity", 0.8)
-                .attr("stroke", "#fff")
-                .style("cursor", "pointer");            // Labels
-            leaves.append("text")
-                .selectAll("tspan")
-                .data(d => {
-                    const width = d.x1 - d.x0;
-                    const text = d.data.main_topic || "Untitled";
-                    // Simple truncation
-                    return width > 50 ? [text.substring(0, width / 8)] : [];
+            // Calculate date range for coloring
+            const dates = data.map(d => getClusterDate(d));
+            const minDate = new Date(Math.min(...dates));
+            const maxDate = new Date(Math.max(...dates));
+
+            leaves.append("rect").attr("width", d => d.x1 - d.x0).attr("height", d => d.y1 - d.y0).attr("fill", d => getDynamicColor(d.data.tags[0] || "General", getClusterDate(d.data), minDate, maxDate)).attr("opacity", 1.0) // Fully opaque for vibrant colors
+                .attr("stroke", "#fff").style("cursor", "pointer"); // Labels
+            // Calculate bold threshold (70th percentile of story counts)
+            const storyCounts = root.leaves().map(d => d.value).sort((a, b) => a - b);
+            const percentileIndex = Math.floor(storyCounts.length * 0.7);
+            const boldThreshold = storyCounts[percentileIndex] || 0;
+
+            leaves.append("foreignObject").attr("x", 0).attr("y", 0).attr("width", d => d.x1 - d.x0).attr("height", d => d.y1 - d.y0).append("xhtml:div").style("width", "100%").style("height", "100%").style("display", "flex").style("justify-content", "flex-start").style("align-items", "flex-start").style("text-align", "left").style("word-wrap", "break-word").style("overflow", "hidden").style("color", "#ffffff").style("text-shadow", "0px 0px 3px rgba(0,0,0,0.5)").style("padding", "8px") // Increased padding
+                .style("box-sizing", "border-box")
+                .style("font-weight", d => {
+                    // Bold if in top 30% of story counts
+                    return d.value >= boldThreshold ? "bold" : "normal";
                 })
-                .enter()
-                .append("tspan")
-                .attr("x", 4)
-                .attr("y", 14)
-                .text(d => d)
-                .attr("fill", "#fff")
-                .style("font-size", "12px");
+                .style("font-size", d => {
+                    const width = d.x1 - d.x0;
+                    const height = d.y1 - d.y0;
+                    const text = d.data.title || d.data.main_topic || "Untitled";
+                    const textLength = text.length || 1;
+
+                    // Area-based heuristic: sqrt(Area / Length)
+                    // This estimates the side length of a square character that would fill the box
+                    const area = width * height;
+                    const k = 1.3; // Tuning factor
+                    const estimatedSize = k * Math.sqrt(area / textLength);
+
+                    // Clamp between 11px and 30px
+                    return `${Math.max(Math.min(estimatedSize, 30), 11)}px`;
+                }).text(d => {
+                    const width = d.x1 - d.x0;
+                    const height = d.y1 - d.y0;
+                    // Only show text if box is reasonably big
+                    if (width < 45 || height < 30) return "";
+                    return d.data.title || d.data.main_topic || "Untitled";
+                });
         }
 
         function renderClusterMap(data) {
+            // Apply filter
+            if (activeFilter) {
+                data = data.filter(c => c.tags.includes(activeFilter));
+            }
+
             const container = document.getElementById('cluster-map');
             container.innerHTML = '';
             const width = container.clientWidth;
             const height = 600;
-            const margin = { top: 20, right: 20, bottom: 20, left: 20 };
 
-            const svg = d3.select("#cluster-map")
-                .append("svg")
-                .attr("width", width)
-                .attr("height", height);
+            const margin = {
+                top: 20, right: 20, bottom: 20, left: 20
+            }
+
+                ;
+
+            const svg = d3.select("#cluster-map").append("svg").attr("width", width).attr("height", height);
 
             const xExtent = d3.extent(data, d => d.x);
             const yExtent = d3.extent(data, d => d.y);
             const xPad = (xExtent[1] - xExtent[0]) * 0.1 || 1;
             const yPad = (yExtent[1] - yExtent[0]) * 0.1 || 1;
 
-            const xScale = d3.scaleLinear()
-                .domain([xExtent[0] - xPad, xExtent[1] + xPad])
-                .range([margin.left, width - margin.right]);
+            const xScale = d3.scaleLinear().domain([xExtent[0] - xPad, xExtent[1] + xPad]).range([margin.left, width - margin.right]);
 
-            const yScale = d3.scaleLinear()
-                .domain([yExtent[0] - yPad, yExtent[1] + yPad])
-                .range([height - margin.bottom, margin.top]);
+            const yScale = d3.scaleLinear().domain([yExtent[0] - yPad, yExtent[1] + yPad]).range([height - margin.bottom, margin.top]);
 
-            const sizeScale = d3.scaleSqrt()
-                .domain([0, d3.max(data, d => d.stories.length)])
-                .range([5, 30]);
+            const sizeScale = d3.scaleSqrt().domain([0, d3.max(data, d => (d.stories || []).length)]).range([5, 30]);
 
-            const tooltip = d3.select("body").append("div")
-                .attr("class", "tooltip")
-                .style("opacity", 0)
-                .style("position", "absolute")
-                .style("background", "rgba(0,0,0,0.8)")
-                .style("color", "#fff")
-                .style("padding", "5px")
-                .style("border-radius", "4px")
-                .style("pointer-events", "none");
+            const tooltip = d3.select("body").append("div").attr("class", "tooltip").style("opacity", 0).style("position", "absolute").style("background", "rgba(0,0,0,0.8)").style("color", "#fff").style("padding", "5px").style("border-radius", "4px").style("pointer-events", "none");
 
-            svg.selectAll("circle")
-                .data(data)
-                .enter()
-                .append("circle")
-                .attr("cx", d => xScale(d.x))
-                .attr("cy", d => yScale(d.y))
-                .attr("r", d => sizeScale(d.stories.length))
-                .attr("fill", d => getColor(d.tags[0] || "General"))
-                .attr("stroke", "#fff")
-                .attr("stroke-width", 2)
-                .style("cursor", "pointer")
-                .on("mouseover", (event, d) => {
-                    tooltip.transition().duration(200).style("opacity", .9);
-                    tooltip.html(`<strong>${d.main_topic}</strong><br/>${d.stories.length} stories<br/>${d.tags.join(", ")}`)
-                        .style("left", (event.pageX + 10) + "px")
-                        .style("top", (event.pageY - 28) + "px");
-                })
-                .on("mouseout", (d) => {
-                    tooltip.transition().duration(500).style("opacity", 0);
-                })
-                .on("click", (event, d) => openModal(d));
+            // Calculate date range for coloring
+            const dates = data.map(d => getClusterDate(d));
+            const minDate = new Date(Math.min(...dates));
+            const maxDate = new Date(Math.max(...dates));
 
-            svg.selectAll("text.label")
-                .data(data.filter(d => d.stories.length > 2))
-                .enter()
-                .append("text")
-                .attr("class", "label")
-                .attr("x", d => xScale(d.x))
-                .attr("y", d => yScale(d.y) - sizeScale(d.stories.length) - 5)
-                .text(d => d.main_topic.substring(0, 20) + (d.main_topic.length > 20 ? "..." : ""))
-                .attr("text-anchor", "middle")
-                .style("font-size", "10px")
-                .style("fill", "#333")
-                .style("pointer-events", "none");
+            svg.selectAll("circle").data(data).enter().append("circle").attr("cx", d => xScale(d.x)).attr("cy", d => yScale(d.y)).attr("r", d => sizeScale((d.stories || []).length)).attr("fill", d => getDynamicColor(d.tags[0] || "General", getClusterDate(d), minDate, maxDate)).attr("stroke", "#fff").attr("stroke-width", 2).style("cursor", "pointer").on("mouseover", (event, d) => {
+                tooltip.transition().duration(200).style("opacity", .9);
+
+                tooltip.html(`<strong>${d.title || d.main_topic}</strong><br/>${(d.stories || []).length} stories<br/>${d.tags.join(", ")}`)
+                    .style("left", (event.pageX + 10) + "px").style("top", (event.pageY - 28) + "px");
+
+            }).on("mouseout", (d) => {
+                tooltip.transition().duration(500).style("opacity", 0);
+            }).on("click", (event, d) => openModal(d));
+
+            svg.selectAll("text.label").data(data.filter(d => (d.stories || []).length > 2)).enter().append("text").attr("class", "label").attr("x", d => xScale(d.x)).attr("y", d => yScale(d.y) - sizeScale((d.stories || []).length) - 5).text(d => {
+                const topic = d.title || d.main_topic || "Untitled";
+                return topic.substring(0, 20) + (topic.length > 20 ? "..." : "");
+            }).attr("text-anchor", "middle").style("font-size", "10px").style("fill", "#333").style("pointer-events", "none");
+        }
+
+        const TAG_HUES = {
+            "Tech": 160, // Green/Teal
+            "AI": 210, // Blue
+            "Finance": 45, // Gold/Orange
+            "Politics": 0, // Red
+            "Science": 270, // Purple
+            "Health": 300, // Magenta
+            "General": 200 // Gray-ish Blue
+        }
+
+            ;
+
+        function getClusterDate(cluster) {
+            if (!cluster.stories || cluster.stories.length === 0) return new Date(0);
+            // Find the most recent story date
+            return new Date(Math.max(...cluster.stories.map(s => new Date(s.created_at))));
+        }
+
+        function getDynamicColor(tag, clusterDate, minDate, maxDate) {
+            const hue = TAG_HUES[tag] || TAG_HUES["General"];
+
+            // Normalize date to 0-1 range
+            let timeRatio = 0.5;
+
+            if (maxDate > minDate) {
+                timeRatio = (clusterDate - minDate) / (maxDate - minDate);
+            }
+
+            // Lightness: Newest (1.0) -> Darker (25%), Oldest (0.0) -> Lighter (45%)
+            // We want recent items to be "darker" (more saturated/intense)
+            const minL = 25;
+            const maxL = 55;
+            const lightness = maxL - (timeRatio * (maxL - minL));
+
+            // Saturation: Keep it relatively high for "pop"
+            const saturation = 70;
+
+            return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
         }
 
         function getColor(tag) {
-            if (tag === "Tech") return "#d1e7dd";
-            if (tag === "AI") return "#cfe2ff";
-            if (tag === "Finance") return "#fff3cd";
-            if (tag === "Politics") return "#f8d7da";
-            return "#e0e0e0";
+            // Fallback for static contexts if needed, but we should try to use dynamic where possible
+            const hue = TAG_HUES[tag] || TAG_HUES["General"];
+
+            return `hsl(${hue}, 60%, 40%)`;
         }
 
         function renderCards(clusters) {
+            // Apply filter
+            if (activeFilter) {
+                clusters = clusters.filter(c => c.tags.includes(activeFilter));
+            }
+
             const container = document.getElementById('cluster-container');
             container.innerHTML = '';
 
+            // Calculate date range for coloring
+            const dates = clusters.map(d => getClusterDate(d));
+            const minDate = new Date(Math.min(...dates));
+            const maxDate = new Date(Math.max(...dates));
+
             clusters.forEach(cluster => {
                 const card = document.createElement('div');
-                card.className = 'card';
+                card.className = 'cluster-card'; // Fixed class name from 'card' to 'cluster-card' to match CSS
                 card.onclick = () => openModal(cluster);
 
-                const tagsHtml = cluster.tags.map(tag => `<span class="tag" style="background-color: ${getColor(tag)}">${tag}</span>`).join('');
+                // Use dynamic color for the tag background, but maybe lighter? 
+                // Actually, let's just use the base color for consistency
+                const tagsHtml = cluster.tags.map(tag => {
+                    const color = getDynamicColor(tag, getClusterDate(cluster), minDate, maxDate);
+
+                    return `<span class="tag" style="background-color: ${color}; color: white;">${tag}</span>`;
+                }).join('');
 
                 card.innerHTML = `
-                    <h3>${cluster.main_topic}</h3>
-                    <div>${tagsHtml}</div>
-                    <p>${cluster.takeaway || "No summary available."}</p>
-                    <small>Sources: ${cluster.stories.length}</small>
-                `;
+                                    <h3>${cluster.title || cluster.main_topic}</h3>
+                                    <div>${tagsHtml}</div>
+                                    <p>${cluster.takeaway || "No summary available."}</p>
+                                    <small>Sources: ${cluster.stories.length}</small>
+                                `;
                 container.appendChild(card);
             });
         }
 
+        function renderLegend() {
+            const container = document.getElementById('legend');
+            container.innerHTML = '';
+
+            // Create a pill for each tag in TAG_HUES
+            for (const [tag, hue] of Object.entries(TAG_HUES)) {
+                if (tag === "General") continue; // Optional: skip General or keep it
+
+                const pill = document.createElement('div');
+                pill.className = 'legend-pill';
+                pill.innerText = tag;
+
+                // Use a representative color (e.g., middle lightness/saturation)
+                pill.style.backgroundColor = `hsl(${hue}, 70%, 40%)`;
+
+                // Interactive styling
+                pill.style.cursor = "pointer";
+                if (activeFilter && activeFilter !== tag) {
+                    pill.style.opacity = "0.3";
+                } else {
+                    pill.style.opacity = "1.0";
+                    if (activeFilter === tag) {
+                        pill.style.boxShadow = "0 0 0 2px #333"; // Highlight active
+                    }
+                }
+
+                pill.onclick = () => {
+                    activeFilter = activeFilter === tag ? null : tag;
+                    // Re-render all views
+                    renderVisualization(globalClusters);
+                    renderClusterMap(globalClusters);
+                    renderCards(globalClusters);
+                    renderEmailLog(globalNewsletters, globalClusters);
+                    renderLegend(); // Re-render legend to update styles
+                };
+
+                container.appendChild(pill);
+            }
+
+            // Add General at the end if desired
+            const generalPill = document.createElement('div');
+            generalPill.className = 'legend-pill';
+            generalPill.innerText = "General";
+
+            generalPill.style.backgroundColor = `hsl(${TAG_HUES["General"]}, 70%, 40%)`;
+
+            // Interactive styling for General
+            generalPill.style.cursor = "pointer";
+            if (activeFilter && activeFilter !== "General") {
+                generalPill.style.opacity = "0.3";
+            } else {
+                generalPill.style.opacity = "1.0";
+                if (activeFilter === "General") {
+                    generalPill.style.boxShadow = "0 0 0 2px #333";
+                }
+            }
+
+            generalPill.onclick = () => {
+                activeFilter = activeFilter === "General" ? null : "General";
+                renderVisualization(globalClusters);
+                renderClusterMap(globalClusters);
+                renderCards(globalClusters);
+                renderEmailLog(globalNewsletters, globalClusters);
+                renderLegend();
+            };
+
+            container.appendChild(generalPill);
+        }
+
         function renderEmailLog(newsletters, clusters) {
+            // Apply filter indirectly: only show stories that match the filter
+            // Or filter newsletters that contain at least one matching story
+
             const tbody = document.querySelector("#email-table tbody");
             const thead = document.querySelector("#email-table thead tr");
 
             // Update Headers: Date, Time, Sender, Subject
-            thead.innerHTML = `
-                    <th>Date</th>
-                <th>Time</th>
-                <th>Sender</th>
-                <th>Subject</th>
-                `;
+            thead.innerHTML = ` <th>Date</th><th>Time</th><th>Sender</th><th>Subject</th>`;
 
             tbody.innerHTML = "";
 
             // Map stories to newsletters
-            const storiesByNewsletter = {};
+            const storiesByNewsletter = {}
+
+                ;
+
             clusters.forEach(cluster => {
-                cluster.stories.forEach(story => { // Changed from cluster.sources to cluster.stories
+                // Filter check
+                if (activeFilter && !cluster.tags.includes(activeFilter)) return;
+
+                cluster.stories.forEach(story => {
+
+                    // Changed from cluster.sources to cluster.stories
                     if (!storiesByNewsletter[story.newsletter_id]) {
                         storiesByNewsletter[story.newsletter_id] = [];
                     }
+
                     // Add story with cluster tags for context
                     storiesByNewsletter[story.newsletter_id].push({
                         ...story,
@@ -569,67 +767,89 @@
                 const row = document.createElement("tr");
                 row.style.cursor = "pointer";
                 row.onclick = () => toggleRow(nl.id);
-                row.innerHTML = `
-                    <td>${dateObj.toLocaleDateString()}</td>
-                    <td>${dateObj.toLocaleTimeString()}</td>
-                    <td><strong>${nl.source}</strong></td>
-                    <td>${nl.subject} <span style="font-size:0.8em; color:#888;">(${stories.length} blurbs)</span></td>
-                `;
+
+                row.innerHTML = `<td>${dateObj.toLocaleDateString()}</td><td>${dateObj.toLocaleTimeString()}</td><td><strong>${nl.source}</strong></td><td>${nl.subject} <span style="font-size:0.8em; color:#888;">(${stories.length} blurbs)</span></td>`;
                 tbody.appendChild(row);
 
                 // Expansion Row
                 const expandRow = document.createElement("tr");
+
                 expandRow.id = `expand-${nl.id}`;
                 expandRow.style.display = "none";
                 expandRow.style.backgroundColor = "#f9f9f9";
 
                 let storiesHtml = "";
+
                 if (stories.length > 0) {
                     storiesHtml = '<div style="padding: 10px 20px;"><strong>Extracted Stories:</strong><ul style="margin: 5px 0; padding-left: 20px;">';
+
                     stories.forEach(s => {
                         const tags = s.clusterTags && s.clusterTags.length ? s.clusterTags.join(", ") : "General";
+
                         storiesHtml += `
-                    <li style="margin-bottom: 5px;">
-                                <strong>${s.title}</strong> 
-                                <span style="background:#e0e0e0; padding:2px 6px; border-radius:4px; font-size:0.8em; margin-left:5px;">${tags}</span>
-                                <p style="margin: 2px 0; font-style:italic; color:#555; font-size:0.9em;">${s.summary ? s.summary.substring(0, 150) + "..." : "No summary"}</p>
-                            </li>
-                    `;
+                                            <li style="margin-bottom: 5px;">
+                                                <strong>${s.title}</strong>
+                                                <span style="background:#e0e0e0; padding:2px 6px; border-radius:4px; font-size:0.8em; margin-left:5px;">${tags}</span>
+                                                <p style="margin: 2px 0; font-style:italic; color:#555; font-size:0.9em;">${s.summary ? s.summary.substring(0, 150) + "..." : "No summary"}</p>
+                                            </li>
+                                        `;
                     });
                     storiesHtml += '</ul></div>';
-                } else {
+                }
+
+                else {
                     storiesHtml = '<div style="padding: 10px 20px; color: #777;">No stories extracted from this email.</div>';
                 }
 
-                expandRow.innerHTML = `
-                    <td colspan="4">${storiesHtml}</td>
-                        `;
+                expandRow.innerHTML = `<td colspan="4">${storiesHtml}</td>`;
                 tbody.appendChild(expandRow);
             });
         }
 
         function toggleRow(id) {
             const row = document.getElementById(`expand-${id}`);
+
             if (row.style.display === "none") {
                 row.style.display = "table-row";
-            } else {
+            }
+
+            else {
                 row.style.display = "none";
             }
         }
 
         // Tab Logic
         function openTab(evt, tabName) {
-            var i, tabcontent, tablinks;
+            var i,
+                tabcontent,
+                tablinks;
             tabcontent = document.getElementsByClassName("tabcontent");
+
             for (i = 0; i < tabcontent.length; i++) {
                 tabcontent[i].style.display = "none";
             }
+
             tablinks = document.getElementsByClassName("tablinks");
+
             for (i = 0; i < tablinks.length; i++) {
                 tablinks[i].className = tablinks[i].className.replace(" active", "");
             }
+
             document.getElementById(tabName).style.display = "block";
             evt.currentTarget.className += " active";
+
+            // Re-render visualizations if needed (to handle resizing/visibility)
+            if (tabName === 'ClusterMap' && globalClusters.length > 0) {
+                renderClusterMap(globalClusters);
+            }
+
+            else if (tabName === 'Treemap' && globalClusters.length > 0) {
+                renderVisualization(globalClusters);
+            }
+
+            else if (tabName === 'ProcessingLog') {
+                pollLogs(); // Fetch logs immediately when tab is opened
+            }
         }
 
         // Modal Logic
@@ -642,25 +862,23 @@
 
             // Build source list
             let sourcesHtml = "<h3>Sources</h3>";
-            cluster.sources.forEach(source => {
+            const stories = cluster.stories || [];
+
+            stories.forEach(source => {
+
                 // source is now a full Story object
-                sourcesHtml += `
-                    < div class="source-item" >
-                        <div class="source-title">${source.title}</div>
-                        <div class="source-meta">
-                            <strong>From:</strong> ${source.source || "Unknown"} <br>
-                            <strong>Date:</strong> ${new Date(source.created_at).toLocaleString()}
-                        </div>
-                        <div class="source-excerpt">${source.summary || source.content.substring(0, 300) + "..."}</div>
-                    </div >
-                    `;
+                // source is now a full Story object
+                sourcesHtml += `<div class="source-item">
+                                    <div class="source-title">${source.title}</div>
+                                    <div class="source-meta">
+                                        <strong>From:</strong> ${source.source || "Unknown"}<br>
+                                        <strong>Date:</strong> ${new Date(source.created_at).toLocaleString()}
+                                    </div>
+                                    <div class="source-excerpt">${source.summary || source.content.substring(0, 300) + "..."}</div>
+                                </div>`;
             });
 
-            body.innerHTML = `
-                    < p > <strong>Takeaway:</strong> ${cluster.takeaway}</p >
-                        <hr>
-                            ${sourcesHtml}
-            `;
+            body.innerHTML = `<p><strong>Takeaway:</strong> ${cluster.takeaway}</p><hr>${sourcesHtml}`;
 
             modal.style.display = "block";
         }
@@ -672,6 +890,7 @@
         // Close on outside click
         window.onclick = function (event) {
             const modal = document.getElementById("sourceModal");
+
             if (event.target == modal) {
                 modal.style.display = "none";
             }
@@ -680,36 +899,30 @@
         // Auto load
         loadData();
     </script>
-
     <!-- Settings Modal -->
     <div id="settingsModal" class="modal">
-        <div class="modal-content">
-            <span class="close" onclick="closeSettingsModal()">&times;</span>
+        <div class="modal-content"><span class="close" onclick="closeSettingsModal()">&times;
+            </span>
             <h2>Taxonomy Settings</h2>
-            <p>Define tags and their associated keywords. Stories matching these keywords will be grouped under the tag.
-            </p>
-            <textarea id="taxonomyEditor" style="width: 100%; height: 300px; font-family: monospace;"></textarea>
-            <br><br>
-            <button onclick="saveTaxonomy()"
+            <p>Define tags and their associated keywords. Stories matching these keywords will be
+                grouped under the tag. </p><textarea id="taxonomyEditor"
+                style="width: 100%; height: 300px; font-family: monospace;"></textarea><br><br><button
+                onclick="saveTaxonomy()"
                 style="background-color: #4CAF50; color: white; padding: 10px 20px; border: none; cursor: pointer;">Save
-                Changes</button>
-            <span id="saveStatus"></span>
+                Changes</button><span id="saveStatus"></span>
         </div>
     </div>
+    <script> // Settings Logic
 
-    <script>
-        // Settings Logic
         function openSettings() {
-            fetch('/api/taxonomy')
-                .then(res => res.json())
-                .then(data => {
-                    document.getElementById('taxonomyEditor').value = JSON.stringify(data, null, 2);
-                    document.getElementById('settingsModal').style.display = 'block';
-                })
-                .catch(err => {
-                    console.error(err);
-                    alert("Failed to load taxonomy. Is the Flask server running?");
-                });
+            fetch('/api/taxonomy').then(res => res.json()).then(data => {
+                document.getElementById('taxonomyEditor').value = JSON.stringify(data, null, 2);
+                document.getElementById('settingsModal').style.display = 'block';
+
+            }).catch(err => {
+                console.error(err);
+                alert("Failed to load taxonomy. Is the Flask server running?");
+            });
         }
 
         function closeSettingsModal() {
@@ -725,30 +938,42 @@
                 const newTaxonomy = JSON.parse(document.getElementById('taxonomyEditor').value);
 
                 fetch('/api/taxonomy', {
+
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+
+                    ,
                     body: JSON.stringify(newTaxonomy)
-                })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.status === 'success') {
-                            status.innerText = "Saved! Refreshing data...";
-                            setTimeout(() => {
-                                closeSettingsModal();
-                                alert("Taxonomy saved. Please re-run the pipeline to apply changes to new data.");
-                            }, 1000);
-                        } else {
-                            status.innerText = "Error: " + data.message;
+
+                }).then(res => res.json()).then(data => {
+                    if (data.status === 'success') {
+                        status.innerText = "Saved! Refreshing data...";
+
+                        setTimeout(() => {
+                            closeSettingsModal();
+                            alert("Taxonomy saved. Please re-run the pipeline to apply changes to new data.");
                         }
-                    })
-                    .catch(err => {
-                        status.innerText = "Network Error.";
-                        console.error(err);
-                    });
-            } catch (e) {
+
+                            , 1000);
+                    }
+
+                    else {
+                        status.innerText = "Error: " + data.message;
+                    }
+
+                }).catch(err => {
+                    status.innerText = "Network Error.";
+                    console.error(err);
+                });
+            }
+
+            catch (e) {
                 status.innerText = "Invalid JSON.";
             }
         }
+
     </script>
 </body>
 

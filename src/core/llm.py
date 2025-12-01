@@ -7,7 +7,7 @@ import time
 import random
 
 class LLMClient:
-    def __init__(self, rate_limit_delay: float = 2.0):
+    def __init__(self, rate_limit_delay: float = 0.01):
         api_key = os.environ.get("GOOGLE_API_KEY")
         if not api_key:
             print("WARNING: GOOGLE_API_KEY not found in environment variables.")
@@ -25,7 +25,7 @@ class LLMClient:
         
         for attempt in range(max_retries):
             try:
-                return self.model.generate_content(prompt, **kwargs)
+                return self.model.generate_content(prompt, request_options={'timeout': 60}, **kwargs)
             except Exception as e:
                 if "429" in str(e) or "Quota exceeded" in str(e):
                     delay = base_delay * (2 ** attempt) + random.uniform(0, 5)
@@ -85,33 +85,40 @@ class LLMClient:
             print(f"Error calling LLM: {e}")
             return []
 
-    def summarize_cluster(self, stories_text: str) -> str:
+    def summarize_cluster(self, stories_text: str) -> Dict[str, str]:
         """
-        Generates a synthesized summary for a group of stories.
+        Generates a synthesized summary and title for a group of stories.
+        Returns a dict with 'title' and 'summary'.
         """
         if not os.environ.get("GOOGLE_API_KEY"):
-            return "LLM Summary Unavailable (No API Key)"
+            return {"title": "LLM Unavailable", "summary": "LLM Summary Unavailable (No API Key)"}
 
         prompt = f"""
-        You are an expert news editor. Your task is to synthesize the following group of related news stories into a single, cohesive narrative summary.
+        You are an expert news editor. Your task is to synthesize the following group of related news stories into a single, cohesive narrative.
 
         **Instructions:**
         1.  Read the summaries of the individual stories below.
         2.  Identify the common theme or thread connecting them.
-        3.  Write a **concise paragraph (3-5 sentences)** that summarizes the key developments in this cluster.
-        4.  Focus on the *content* and *facts*, not just listing titles.
+        3.  **Title**: Create a catchy, descriptive headline (max 10 words) that captures the essence of the cluster.
+        4.  **Summary**: Write a **concise paragraph (3-5 sentences)** that summarizes the key developments. Focus on facts.
         5.  Do NOT start with "This cluster contains...". Start directly with the news.
+
+        Return the result as a valid JSON object:
+        {{
+            "title": "Your Headline Here",
+            "summary": "Your summary paragraph here."
+        }}
 
         Stories:
         {stories_text[:50000]}
         """
 
         try:
-            response = self._generate_with_retry(prompt)
-            return response.text.strip()
+            response = self._generate_with_retry(prompt, generation_config={"response_mime_type": "application/json"})
+            return json.loads(response.text)
         except Exception as e:
             print(f"Error calling LLM for summary: {e}")
-            return "Error generating summary."
+            return {"title": "Error Generating Title", "summary": "Error generating summary."}
 
     def classify_cluster(self, text: str, taxonomy: Dict[str, Any]) -> List[str]:
         """

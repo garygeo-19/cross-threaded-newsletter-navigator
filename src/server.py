@@ -27,6 +27,7 @@ PIPELINE_STATUS = {
     "message": "Ready",
     "progress": 0
 }
+PIPELINE_LOGS = []
 
 # Initialize Agents (Lazy loading or global)
 # We initialize them here to be ready for the API
@@ -39,13 +40,18 @@ synthesis = SynthesisAgent()
 orchestrator = EditorInChief(collector, parser, link_runner, librarian, tagger, synthesis)
 
 def run_pipeline_background(hours, max_results):
-    global PIPELINE_STATUS
+    global PIPELINE_STATUS, PIPELINE_LOGS
     PIPELINE_STATUS["status"] = "running"
     PIPELINE_STATUS["message"] = "Starting pipeline..."
     PIPELINE_STATUS["progress"] = 0
+    PIPELINE_LOGS = [] # Clear logs on new run
     
     def update_status(msg):
+        import datetime
+        timestamp = datetime.datetime.now().strftime("%H:%M:%S")
+        log_entry = f"[{timestamp}] {msg}"
         PIPELINE_STATUS["message"] = msg
+        PIPELINE_LOGS.append(log_entry)
         print(f"[Server] {msg}")
 
     try:
@@ -53,8 +59,8 @@ def run_pipeline_background(hours, max_results):
         
         # Save output
         output_data = {
-            "clusters": [s.dict() for s in summaries],
-            "newsletters": [n.dict() for n in newsletters]
+            "clusters": [s.model_dump() for s in summaries],
+            "newsletters": [n.model_dump() for n in newsletters]
         }
         with open(OUTPUT_FILE, "w") as f:
             json.dump(output_data, f, indent=2, default=str)
@@ -62,10 +68,12 @@ def run_pipeline_background(hours, max_results):
         PIPELINE_STATUS["status"] = "idle"
         PIPELINE_STATUS["message"] = f"Completed. Processed {len(newsletters)} newsletters, created {len(summaries)} clusters."
         PIPELINE_STATUS["progress"] = 100
+        update_status("Pipeline finished successfully.")
         
     except Exception as e:
         PIPELINE_STATUS["status"] = "error"
         PIPELINE_STATUS["message"] = f"Error: {str(e)}"
+        update_status(f"Error: {str(e)}")
         print(f"[Server Error] {e}")
 
 @app.route('/')
@@ -116,6 +124,10 @@ def refresh_data():
 @app.route('/api/status', methods=['GET'])
 def get_status():
     return jsonify(PIPELINE_STATUS)
+
+@app.route('/api/logs', methods=['GET'])
+def get_logs():
+    return jsonify(PIPELINE_LOGS)
 
 if __name__ == '__main__':
     print(f"Starting server on http://localhost:8081")

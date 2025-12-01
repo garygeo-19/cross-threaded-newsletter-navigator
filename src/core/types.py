@@ -41,6 +41,8 @@ class MasterSummary(BaseModel):
     title: str
     takeaway: str
     angle_analysis: str
-    sources: List[Story] # List of full Story objects
+    stories: List[Story] # List of full Story objects
     tags: List[str] = Field(default_factory=list)
+    x: float = 0.0
+    y: float = 0.0
     created_at: datetime = Field(default_factory=datetime.now)

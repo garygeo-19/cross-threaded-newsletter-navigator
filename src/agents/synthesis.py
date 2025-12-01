@@ -29,15 +29,25 @@ class SynthesisAgent(Agent):
         stories_text = "\n\n".join([f"Title: {s.title}\nSummary: {s.summary}" for s in cluster.stories])
         
         # Generate summary using LLM
-        llm_summary = self.llm.summarize_cluster(stories_text)
+        llm_result = self.llm.summarize_cluster(stories_text)
+        
+        # Handle potential string return if LLM fails gracefully or old code path
+        if isinstance(llm_result, str):
+             llm_summary = llm_result
+             llm_title = cluster.main_topic
+        else:
+             llm_summary = llm_result.get("summary", "No summary available.")
+             llm_title = llm_result.get("title", cluster.main_topic)
         
         summary = MasterSummary(
             cluster_id=cluster.id,
-            title=cluster.main_topic,
+            title=llm_title,
             takeaway=llm_summary,
             angle_analysis="Multiple perspectives found (Stub).",
-            sources=cluster.stories,
-            tags=cluster.tags
+            stories=cluster.stories,
+            tags=cluster.tags,
+            x=cluster.x,
+            y=cluster.y
         )
         
         return summary

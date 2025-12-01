@@ -1,7 +1,7 @@
 from typing import List, Any
 import numpy as np
 from sentence_transformers import SentenceTransformer
-from sklearn.cluster import KMeans
+from sklearn.cluster import DBSCAN
 from sklearn.decomposition import PCA
 from src.core.interfaces import Agent
 from src.core.types import Story, Cluster
@@ -51,39 +51,47 @@ class LibrarianAgent(Agent):
             # Fallback for very few items
             coords = np.random.rand(len(embeddings), 2)
 
-        # 3. Clustering
-        # Determine K dynamically (e.g., sqrt(N/2) or max 10)
-        n_clusters = max(1, min(len(stories) // 3, 15))
-        if n_clusters < 2:
-            n_clusters = 1
-            
-        self.log(f"Clustering into {n_clusters} groups...")
-        kmeans = KMeans(n_clusters=n_clusters, random_state=42)
-        labels = kmeans.fit_predict(embeddings)
+        # 3. Clustering with DBSCAN
+        # eps: The maximum distance between two samples for one to be considered as in the neighborhood of the other.
+        # min_samples: The number of samples (or total weight) in a neighborhood for a point to be considered as a core point.
+        # We use a relatively loose eps to group somewhat related items, but strict enough to separate distinct topics.
+        dbscan = DBSCAN(eps=0.5, min_samples=2, metric='cosine')
+        labels = dbscan.fit_predict(embeddings)
         
         # 4. Group Stories
         clusters_map = {}
+        noise_counter = 0
+        
         for i, label in enumerate(labels):
-            if label not in clusters_map:
-                clusters_map[label] = {
+            # Handle noise points (label -1)
+            # We treat each noise point as a unique cluster
+            if label == -1:
+                cluster_key = f"noise_{noise_counter}"
+                noise_counter += 1
+            else:
+                cluster_key = str(label)
+                
+            if cluster_key not in clusters_map:
+                clusters_map[cluster_key] = {
                     "stories": [],
                     "x_sum": 0.0,
                     "y_sum": 0.0,
                     "count": 0
                 }
-            clusters_map[label]["stories"].append(stories[i])
-            clusters_map[label]["x_sum"] += coords[i][0]
-            clusters_map[label]["y_sum"] += coords[i][1]
-            clusters_map[label]["count"] += 1
+            clusters_map[cluster_key]["stories"].append(stories[i])
+            clusters_map[cluster_key]["x_sum"] += coords[i][0]
+            clusters_map[cluster_key]["y_sum"] += coords[i][1]
+            clusters_map[cluster_key]["count"] += 1
             
         # 5. Create Cluster Objects
         final_clusters = []
-        for label, data in clusters_map.items():
+        for key, data in clusters_map.items():
             # Calculate centroid for visualization
             avg_x = data["x_sum"] / data["count"]
             avg_y = data["y_sum"] / data["count"]
             
             # Use the most representative title (closest to centroid) or just the first one
+            # Ideally we'd find the medoid, but first item is okay for now as Synthesis will fix the title
             main_topic = data["stories"][0].title 
             
             cluster = Cluster(
@@ -95,5 +103,5 @@ class LibrarianAgent(Agent):
             )
             final_clusters.append(cluster)
 
-        self.log(f"Created {len(final_clusters)} clusters.")
+        self.log(f"Created {len(final_clusters)} clusters (including {noise_counter} outliers).")
         return final_clusters
