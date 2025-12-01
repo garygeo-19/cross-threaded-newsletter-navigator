@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Newsletter Aggregator</title>
+    <title>The Newsletter Navigator</title>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         /* ... existing styles ... */
@@ -253,7 +253,7 @@
 </head>
 
 <body>
-    <h1>Newsletter Aggregator</h1>
+    <h1>The Newsletter Navigator</h1>
     <div id="controls">
         <div style="margin-bottom: 10px;"><label for="timePeriod">Lookback:</label><select id="timePeriod">
                 <option value="12">12 Hours</option>
@@ -461,6 +461,12 @@
                 data = data.filter(c => c.tags.includes(activeFilter));
             }
 
+            const container = document.getElementById('visualization');
+            if (data.length === 0) {
+                container.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">No results found for this filter.</div>';
+                return;
+            }
+
             const width = document.getElementById('visualization').clientWidth;
             const height = 1200;
 
@@ -524,6 +530,10 @@
             }
 
             const container = document.getElementById('cluster-map');
+            if (data.length === 0) {
+                container.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">No results found for this filter.</div>';
+                return;
+            }
             container.innerHTML = '';
             const width = container.clientWidth;
             const height = 600;
@@ -624,7 +634,15 @@
             }
 
             const container = document.getElementById('cluster-container');
+            if (clusters.length === 0) {
+                container.innerHTML = '<div style="padding: 20px; text-align: center; color: #666; width: 100%;">No results found for this filter.</div>';
+                return;
+            }
+
             container.innerHTML = '';
+
+            // Sort clusters by number of stories (descending)
+            clusters.sort((a, b) => (b.stories || []).length - (a.stories || []).length);
 
             // Calculate date range for coloring
             const dates = clusters.map(d => getClusterDate(d));

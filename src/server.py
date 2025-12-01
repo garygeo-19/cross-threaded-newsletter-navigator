@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from src.core.orchestrator import EditorInChief
 from src.agents.collector import CollectorAgent
 from src.agents.parser import IngestionAgent
-from src.agents.link_runner import LinkRunnerAgent
 from src.agents.librarian import LibrarianAgent
 from src.agents.tagger import TaggerAgent
 from src.agents.synthesis import SynthesisAgent
@@ -33,11 +32,10 @@ PIPELINE_LOGS = []
 # We initialize them here to be ready for the API
 collector = CollectorAgent()
 parser = IngestionAgent()
-link_runner = LinkRunnerAgent()
 librarian = LibrarianAgent()
 tagger = TaggerAgent()
 synthesis = SynthesisAgent()
-orchestrator = EditorInChief(collector, parser, link_runner, librarian, tagger, synthesis)
+orchestrator = EditorInChief(collector, parser, librarian, tagger, synthesis)
 
 def run_pipeline_background(hours, max_results):
     global PIPELINE_STATUS, PIPELINE_LOGS

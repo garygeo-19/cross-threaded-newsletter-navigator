@@ -11,13 +11,11 @@ class EditorInChief:
     def __init__(self, 
                  collector: Agent,
                  parser: Agent,
-                 link_runner: Agent,
                  librarian: Agent,
                  tagger: Agent,
                  synthesis: Agent):
         self.collector = collector
         self.parser = parser
-        self.link_runner = link_runner
         self.librarian = librarian
         self.tagger = tagger
         self.synthesis = synthesis
@@ -56,13 +54,9 @@ class EditorInChief:
             all_stories.extend(stories)
         report(f"   Extracted {len(all_stories)} atomic stories.")
 
-        # 3. Link Running (Context Augmentation)
-        report("3. Fetching full content (Link Runner)...")
-        enriched_stories = self.link_runner.process(all_stories)
-        
-        # 4. Clustering (Librarian)
-        report("4. Clustering stories...")
-        clusters: List[Cluster] = self.librarian.process(enriched_stories)
+        # 3. Clustering (Librarian)
+        report("3. Clustering stories...")
+        clusters: List[Cluster] = self.librarian.process(all_stories)
         report(f"   Formed {len(clusters)} clusters.")
 
         # 5. Tagging
