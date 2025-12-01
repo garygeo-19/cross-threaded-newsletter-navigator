@@ -1,4 +1,4 @@
-![Cross-Threaded Logo](Cross-Threaded%20Logo.png)
+![Cross-Threaded Logo](assets/Cross-Threaded%20Logo.png)
 
 # Cross-Threaded Newsletter Navigator
 
@@ -10,6 +10,7 @@ A sophisticated AI-powered tool that aggregates newsletters from your Gmail, ext
 -   **Vector Clustering**: Groups related stories using `sentence-transformers` (all-MiniLM-L6-v2) and **DBSCAN** for noise handling and outlier detection.
 -   **Interactive Visualization**:
     -   **Treemap**: View hierarchical topics with dynamic HSL coloring based on recency.
+        ![Treemap View](assets/Treemap%20View.png)
     -   **Cluster Map**: 2D scatter plot of the news landscape with size and brightness encoding.
 -   **LLM Titles & Tagging**: Automatically generates catchy titles and classifies clusters into taxonomy categories (Tech, AI, Politics, etc.).
 -   **Rate Limit Mitigation**: Built-in delays and retry logic to handle API quotas gracefully.
@@ -79,7 +80,7 @@ A sophisticated AI-powered tool that aggregates newsletters from your Gmail, ext
 
 ## Architecture
 
-![System Architecture](newsletter_pipeline_full.png)
+![System Architecture](assets/newsletter_pipeline_full.png)
 
 -   **Collector**: Fetches emails via Gmail API.
 -   **Parser**: Extracts stories using LLM.
